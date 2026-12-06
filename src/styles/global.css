@@ -112,7 +112,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--orange);outline-off
 .wcard h3 a:after{content:"";position:absolute;inset:0;z-index:1}
 
 /* project card: full-bleed image with overlay text */
-.pcard{aspect-ratio:4/5;background:#141318;color:#fff;border-color:transparent}
+.pcard{aspect-ratio:1/1;background:#141318;color:#fff;border-color:transparent}
 .pcard>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .7s}
 .pcard:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(0deg,#08080bf2 2%,#08080ba8 34%,#08080b33 62%,#08080b00 82%)}
 .pcard:hover>img{transform:scale(1.05)}
