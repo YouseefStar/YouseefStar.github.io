@@ -1,0 +1,62 @@
+---
+import Icon from './Icon.astro';
+import { ui } from '../data/ui';
+import { releases } from '../data/releases';
+import type { Lang } from '../lib/i18n';
+const { lang, slug } = Astro.props as { lang: Lang; slug: string };
+const items = releases[slug]?.[lang] ?? [];
+const t = ui[lang].releases;
+---
+{items.length > 0 && (
+  <section class="tile block rel" aria-labelledby="relT">
+    <h2 id="relT"><Icon name="git-branch" size={19} />{t.title}</h2>
+    <p class="rel-sub">{t.sub}</p>
+    <div class="rel-tabs" role="tablist" aria-label={t.tablist}>
+      {items.map((r, i) => (
+        <button type="button" role="tab" id={`rel-tab-${r.version}`} aria-controls={`rel-panel-${r.version}`}
+          aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}>
+          <b>{r.version}</b>{r.latest && <span>{t.latest}</span>}
+        </button>
+      ))}
+    </div>
+    {items.map((r, i) => (
+      <div class="rel-panel" role="tabpanel" id={`rel-panel-${r.version}`} aria-labelledby={`rel-tab-${r.version}`} hidden={i !== 0}>
+        <div class="rel-meta"><span>{r.version} · {r.date}</span>{r.note && <span>{r.note}</span>}</div>
+        <div class="rel-cols">
+          <div>
+            <h3><Icon name="sparkles" size={15} />{t.added}</h3>
+            <ul>{r.added.map((a) => <li>{a}</li>)}</ul>
+          </div>
+          <div>
+            <h3><Icon name="wrench" size={15} />{t.fixed}</h3>
+            <ul>{r.fixed.map((f) => <li>{f}</li>)}</ul>
+          </div>
+        </div>
+      </div>
+    ))}
+  </section>
+)}
+<script>
+  document.querySelectorAll<HTMLElement>('.rel').forEach((box) => {
+    const tabs = [...box.querySelectorAll<HTMLButtonElement>('[role=tab]')];
+    const panels = [...box.querySelectorAll<HTMLElement>('[role=tabpanel]')];
+    const select = (i: number) => {
+      tabs.forEach((tb, j) => {
+        tb.setAttribute('aria-selected', String(j === i));
+        tb.tabIndex = j === i ? 0 : -1;
+      });
+      panels.forEach((p, j) => { p.hidden = j !== i; });
+    };
+    tabs.forEach((tb, i) => {
+      tb.addEventListener('click', () => select(i));
+      tb.addEventListener('keydown', (e) => {
+        if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(e.key)) return;
+        e.preventDefault();
+        const next = e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1
+          : (i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+        select(next);
+        tabs[next].focus();
+      });
+    });
+  });
+</script>

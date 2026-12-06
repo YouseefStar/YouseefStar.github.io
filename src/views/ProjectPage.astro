@@ -1,0 +1,109 @@
+---
+import { getEntry, render } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import Pic from '../components/Pic.astro';
+import Icon from '../components/Icon.astro';
+import Badge from '../components/Badge.astro';
+import Shot from '../components/Shot.astro';
+import ProjectCard from '../components/ProjectCard.astro';
+import ProjectGallery from '../components/ProjectGallery.astro';
+import Releases from '../components/Releases.astro';
+import { ui } from '../data/ui';
+import { contact } from '../data/contact';
+import { getProjects } from '../lib/content';
+import { crumbs, abs, webPageLd, inLang } from '../lib/seo';
+import { ogImg } from '../lib/img';
+import { lp, other, site, type Lang } from '../lib/i18n';
+
+const { lang, slug } = Astro.props as { lang: Lang; slug: string };
+const t = ui[lang];
+const entry = await getEntry('projects', `${lang}/${slug}`);
+if (!entry) throw new Error(`Missing project ${lang}/${slug}`);
+const d = entry.data;
+const { Content } = await render(entry);
+const path = lp(lang, `/projects/${slug}/`);
+const twin = await getEntry('projects', `${other(lang)}/${slug}`);
+const alternates = { [lang]: path, ...(twin ? { [other(lang)]: lp(other(lang), `/projects/${slug}/`) } : {}) };
+const others = (await getProjects(lang)).filter((e) => e.id !== entry.id).slice(0, 2);
+const title = `${d.title} — ${d.tagline.replace(/<br\s*\/?>/g, ' ')} | ${site.name}`;
+const ld = [
+  crumbs([[t.home, lp(lang, '/')], [t.nav.projects, lp(lang, '/projects/')], [d.title, path]]),
+  webPageLd(lang, path, title, d.summary, d.cover),
+  { '@context': 'https://schema.org', '@type': 'SoftwareApplication', '@id': abs(path) + '#app', name: d.title, description: d.summary,
+    applicationCategory: 'WebApplication', applicationSubCategory: d.kind, operatingSystem: 'Web', url: abs(path),
+    image: abs(ogImg(d.cover)), inLanguage: inLang(lang), keywords: [d.title, ...d.stack, d.kind].join(', '),
+    author: { '@id': site.url + '/#person' }, publisher: { '@id': site.url + '/#person' }, featureList: d.stack,
+    ...(d.screenshots.length ? { screenshot: d.screenshots.map((s) => ({ '@type': 'ImageObject', url: abs(s.desktop), caption: s.caption ?? s.alt })) } : {}),
+    ...(d.github ? { codeRepository: d.github } : {}), ...(d.demo ? { sameAs: [d.demo], installUrl: d.demo } : {}), ...(d.year ? { datePublished: new Date(Date.UTC(d.year, 0, 1)).toISOString() } : {}) },
+];
+const statusIcon = d.status === 'opensource' ? 'git-branch' : d.status === 'development' ? 'wrench' : 'globe';
+const mailto = `mailto:${contact.email}?subject=${encodeURIComponent(d.title)}`;
+---
+<Base lang={lang} title={title} description={d.summary} path={path} alternates={alternates} image={d.cover} preloadImage={d.cover} jsonLd={ld} fab={false}>
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a href={lp(lang, '/')}>{t.home}</a><span class="sep">/</span><a href={lp(lang, '/projects/')}>{t.nav.projects}</a><span class="sep">/</span><span>{d.title}</span>
+  </nav>
+
+  <article>
+    <header class="tile phero">
+      <div class="media"><Pic src={d.cover} alt={d.coverAlt} w={1200} h={675} widths={[640, 1000, 1400]} sizes="(min-width:1040px) 976px, 100vw" priority /></div>
+      <div class="in">
+        <div class="chips"><Badge status={d.status} lang={lang} /><span class="pill">{d.kind}</span></div>
+        <h1>{d.title}</h1>
+        <p class="tagline" set:html={d.tagline} />
+        <dl class="meta-grid">
+          <div class="wide"><dt>{t.role}</dt><dd>{d.role}</dd></div>
+          <div><dt>{t.status}</dt><dd><Icon name={statusIcon} size={15} /> {t.statuses[d.status]}</dd></div>
+          {d.year && <div><dt>{t.year}</dt><dd>{lang === 'fa' ? d.year.toLocaleString('fa-IR', { useGrouping: false }) : d.year}</dd></div>}
+        </dl>
+        <div class="linkbar">
+          {d.demo && <a class="btn" href={d.demo} target="_blank" rel="noopener"><Icon name="external-link" size={17} />{t.demo}</a>}
+          {d.github && <a class="btn btn-ghost" href={d.github} target="_blank" rel="noopener"><Icon name="github" size={17} />{t.github}</a>}
+          <a class:list={['btn', { 'btn-ghost': !!(d.demo || d.github) }]} href={mailto}><Icon name="mail" size={17} />{t.requestDemo}</a>
+        </div>
+      </div>
+    </header>
+
+    {d.metric && (
+      <section class="tile block result" aria-label={t.result}>
+        <h2><Icon name="trending-up" size={19} />{t.result}</h2>
+        <p class="v">{d.metric.value}</p><p class="l">{d.metric.label}</p>
+      </section>
+    )}
+
+    {(d.problem || d.approach.length > 0) && (
+      <section class="tile block case" aria-labelledby="caseT">
+        <h2 id="caseT"><Icon name="target" size={19} />{t.caseStudy.title}</h2>
+        {d.problem && <><h3>{t.caseStudy.problem}</h3><p>{d.problem}</p></>}
+        {d.approach.length > 0 && (
+          <><h3>{t.caseStudy.approach}</h3><ol class="steps">{d.approach.map((s) => <li>{s}</li>)}</ol></>
+        )}
+      </section>
+    )}
+
+    <Releases lang={lang} slug={slug} />
+
+    <section class="tile block" aria-label={t.stack}>
+      <h2><Icon name="layers" size={19} />{t.stack}</h2>
+      <ul class="pills">{d.stack.map((s) => <li>{s}</li>)}</ul>
+    </section>
+
+    <section class="tile prose-wrap" style="margin-top:14px"><div class="prose"><Content /></div></section>
+
+    <ProjectGallery items={d.screenshots} lang={lang} />
+
+    {d.outputs.length > 0 && (
+      <section class="tile block" aria-label={t.outputs}>
+        <h2><Icon name="image" size={19} />{t.outputs}</h2>
+        <div class:list={['shots', { two: d.outputs.length > 1 }]}>{d.outputs.map((o) => <Shot {...o} />)}</div>
+      </section>
+    )}
+  </article>
+
+  {others.length > 0 && (<>
+    <div class="sec-head"><div><h2>{t.otherProjects}</h2></div><a class="sec-link" href={lp(lang, '/projects/')}>{t.allProjects}</a></div>
+    <div class="g2">{others.map((e) => <ProjectCard entry={e} lang={lang} />)}</div>
+  </>)}
+
+  <section class="tile cta"><div><h2>{t.ctaTitle}</h2><p>{t.ctaText}</p></div><a class="btn btn-accent" href={mailto}><Icon name="mail" size={17} />{t.sendEmail}</a></section>
+</Base>

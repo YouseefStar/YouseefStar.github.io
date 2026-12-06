@@ -1,0 +1,23 @@
+---
+import Base from '../layouts/Base.astro';
+import WritingCard from '../components/WritingCard.astro';
+import { ui } from '../data/ui';
+import { getWritings } from '../lib/content';
+import { crumbs, abs } from '../lib/seo';
+import { pageMeta } from '../data/pages';
+import { lp, slugOf, site, type Lang } from '../lib/i18n';
+const { lang } = Astro.props as { lang: Lang };
+const t = ui[lang]; const list = await getWritings(lang);
+const { title, description } = pageMeta.writings[lang];
+const path = lp(lang, '/writings/');
+const ld = [
+  crumbs([[t.home, lp(lang, '/')], [t.nav.writings, path]]),
+  { '@context': 'https://schema.org', '@type': 'Blog', '@id': abs(path) + '#blog', name: title, description, url: abs(path), inLanguage: lang === 'fa' ? 'fa-IR' : 'en-US', isPartOf: { '@id': site.url + '/#website' }, publisher: { '@id': site.url + '/#person' },
+    blogPost: list.map((e) => ({ '@type': 'BlogPosting', headline: e.data.title, url: abs(lp(lang, `/writings/${slugOf(e.id)}/`)), datePublished: e.data.date.toISOString() })) },
+];
+---
+<Base lang={lang} title={title} description={description} path={path} alternates={{ fa: '/writings/', en: '/en/writings/' }} jsonLd={ld} fab={false}>
+  <nav class="crumbs" aria-label="Breadcrumb"><a href={lp(lang, '/')}>{t.home}</a><span class="sep">/</span><span>{t.nav.writings}</span></nav>
+  <div class="page-head"><h1>{t.sections.writing}</h1><p>{t.sections.writingSub}</p></div>
+  <div class="g3">{list.map((e) => <WritingCard entry={e} lang={lang} />)}</div>
+</Base>

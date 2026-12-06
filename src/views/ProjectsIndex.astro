@@ -1,0 +1,23 @@
+---
+import Base from '../layouts/Base.astro';
+import ProjectShowcase from '../components/ProjectShowcase.astro';
+import { ui } from '../data/ui';
+import { getProjects } from '../lib/content';
+import { crumbs, abs } from '../lib/seo';
+import { pageMeta } from '../data/pages';
+import { lp, slugOf, type Lang } from '../lib/i18n';
+const { lang } = Astro.props as { lang: Lang };
+const t = ui[lang]; const projects = await getProjects(lang);
+const { title, description } = pageMeta.projects[lang];
+const path = lp(lang, '/projects/');
+const ld = [
+  crumbs([[t.home, lp(lang, '/')], [t.nav.projects, path]]),
+  { '@context': 'https://schema.org', '@type': 'CollectionPage', name: title, description, url: abs(path), inLanguage: lang === 'fa' ? 'fa-IR' : 'en-US',
+    mainEntity: { '@type': 'ItemList', itemListElement: projects.map((e, i) => ({ '@type': 'ListItem', position: i + 1, url: abs(lp(lang, `/projects/${slugOf(e.id)}/`)), name: e.data.title })) } },
+];
+---
+<Base lang={lang} title={title} description={description} path={path} alternates={{ fa: '/projects/', en: '/en/projects/' }} jsonLd={ld} fab={false}>
+  <nav class="crumbs" aria-label="Breadcrumb"><a href={lp(lang, '/')}>{t.home}</a><span class="sep">/</span><span>{t.nav.projects}</span></nav>
+  <div class="page-head"><h1>{t.sections.work}</h1><p>{t.sections.workSub}</p></div>
+  <ProjectShowcase projects={projects} lang={lang} />
+</Base>

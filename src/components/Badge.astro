@@ -1,0 +1,6 @@
+---
+import { ui } from '../data/ui';
+import type { Lang } from '../lib/i18n';
+const { status, lang } = Astro.props as { status: string; lang: Lang };
+---
+<span class={`badge st-${status}`}><i></i>{ui[lang].statuses[status]}</span>

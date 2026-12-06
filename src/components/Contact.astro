@@ -1,0 +1,42 @@
+---
+import Icon from './Icon.astro';
+import ContactForm from './ContactForm.astro';
+import { ui } from '../data/ui';
+import { contact, channels } from '../data/contact';
+import { u } from '../lib/img';
+import type { Lang } from '../lib/i18n';
+const { lang } = Astro.props as { lang: Lang };
+const t = ui[lang]; const { primary, secondary } = channels();
+---
+<section class="tile contact" id="contact" aria-labelledby="contactT">
+  <img class="bg" src={u('1451187580459-43490279c0fa', 900)} alt="" width="900" height="600" loading="lazy" decoding="async" />
+  <div class="c-intro">
+    <h2 id="contactT">{t.contactTitle}</h2>
+    <p>{t.contactText}</p>
+    <a class="btn btn-accent" href={`mailto:${contact.email}`}><Icon name="mail" size={17} />{t.sendEmail}</a>
+    <p class="c-reply"><Icon name="clock" size={14} />{t.responseTime}</p>
+  </div>
+  <div class="c-channels">
+    <ul class="c-primary">
+      {primary.map((c) => (
+        <li><a class="channel" href={c.href} target={c.external ? '_blank' : undefined} rel={c.external ? 'me noopener' : undefined}>
+          <span class="c-ico"><Icon name={c.icon} size={20} /></span>
+          <span class="c-txt"><b>{c.label[lang]}</b><small dir="ltr">{c.text}</small></span>
+        </a></li>
+      ))}
+    </ul>
+    {secondary.length > 0 && (
+      <div class="c-secondary">
+        <span>{t.otherChannels}</span>
+        <ul>
+          {secondary.map((c) => (
+            <li><a class="c-mini" href={c.href} target={c.external ? '_blank' : undefined} rel={c.external ? 'me noopener' : undefined} aria-label={`${c.label[lang]}: ${c.text}`} title={`${c.label[lang]} · ${c.text}`}>
+              {c.icon ? <Icon name={c.icon} size={18} /> : <b class="glyph">{c.glyph}</b>}
+            </a></li>
+          ))}
+        </ul>
+      </div>
+    )}
+  </div>
+  <ContactForm lang={lang} />
+</section>

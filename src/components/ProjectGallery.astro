@@ -1,0 +1,178 @@
+---
+import Icon from './Icon.astro';
+import { ui } from '../data/ui';
+import { galAt, galSet } from '../lib/img';
+import { num, type Lang } from '../lib/i18n';
+
+interface Shot { desktop: string; mobile?: string; alt: string; caption?: string }
+const { items, lang } = Astro.props as { items: Shot[]; lang: Lang };
+const t = ui[lang];
+const g = t.gallery;
+const slides = items.map((s, i) => ({
+  big: galAt(s.desktop, 1392),
+  set: galSet(s.desktop),
+  thumb: galAt(s.desktop, 640),
+  alt: s.alt,
+  cap: s.caption ?? '',
+  n: num(lang, i + 1),
+  thumbLabel: g.thumb(num(lang, i + 1)),
+}));
+const uid = 'g' + Math.random().toString(36).slice(2, 8);
+const total = num(lang, items.length);
+const first = slides[0];
+const sep = '/';
+---
+{items.length > 0 && (
+  <section class="tile block gal-block" aria-labelledby={`${uid}-t`} data-gallery data-sep={sep}
+    data-total={total} data-items={JSON.stringify(slides)}>
+    <div class="gal-head">
+      <h2 id={`${uid}-t`}><Icon name="image" size={19} />{t.screenshots}</h2>
+      <span class="gal-count" data-g-count aria-live="polite">{first.n} {sep} {total}</span>
+    </div>
+
+    <div class="gal-stage">
+      <button class="gal-stage-btn" type="button" data-g-open aria-label={g.open}>
+        <img data-g-img src={first.big} srcset={first.set} sizes="(min-width:1040px) 900px, 100vw"
+          alt={first.alt} width="1392" height="783" loading="lazy" decoding="async" />
+        <span class="gal-zoom" aria-hidden="true"><Icon name="image" size={16} /></span>
+      </button>
+      <button class="gal-nav gal-prev" type="button" data-g-prev aria-label={g.prev}><Icon name="arrow-left" size={20} /></button>
+      <button class="gal-nav gal-next" type="button" data-g-next aria-label={g.next}><Icon name="arrow-right" size={20} /></button>
+    </div>
+
+    <p class="gal-cap" data-g-cap>{first.cap}</p>
+
+    <ul class="gal-thumbs" data-g-thumbs>
+      {slides.map((s, i) => (
+        <li>
+          <button type="button" data-g-thumb={i} aria-label={s.thumbLabel} aria-current={i === 0 ? 'true' : 'false'}>
+            <img src={s.thumb} alt="" width="640" height="360" loading="lazy" decoding="async" />
+          </button>
+        </li>
+      ))}
+    </ul>
+    <p class="gal-hint">{g.hint}</p>
+
+    <dialog class="gal-lb" data-g-lb aria-label={g.label}>
+      <div class="gal-lb-in">
+        <img data-g-lb-img src={first.big} alt={first.alt} width="1392" height="783" />
+        <div class="gal-lb-bar">
+          <button type="button" data-g-lb-prev aria-label={g.prev}><Icon name="arrow-left" size={20} /></button>
+          <span data-g-lb-count>{first.n} {sep} {total}</span>
+          <button type="button" data-g-lb-next aria-label={g.next}><Icon name="arrow-right" size={20} /></button>
+          <button type="button" data-g-lb-close aria-label={g.close}><Icon name="x" size={20} /></button>
+        </div>
+        <p class="gal-lb-cap" data-g-lb-cap>{first.cap}</p>
+      </div>
+    </dialog>
+  </section>
+)}
+
+<script>
+  type Slide = { big: string; set: string; thumb: string; alt: string; cap: string; n: string };
+  const q = <T extends Element>(root: ParentNode, sel: string) => root.querySelector<T>(sel);
+
+  document.querySelectorAll<HTMLElement>('[data-gallery]').forEach((root) => {
+    const slides: Slide[] = JSON.parse(root.dataset.items ?? '[]');
+    if (slides.length === 0) return;
+    const total = root.dataset.total ?? String(slides.length);
+    const sep = root.dataset.sep ?? '/';
+    const rtl = document.documentElement.dir === 'rtl';
+
+    const stage = q<HTMLElement>(root, '.gal-stage');
+    const img = q<HTMLImageElement>(root, '[data-g-img]');
+    const cap = q<HTMLElement>(root, '[data-g-cap]');
+    const count = q<HTMLElement>(root, '[data-g-count]');
+    const thumbs = [...root.querySelectorAll<HTMLButtonElement>('[data-g-thumb]')];
+    const openBtn = q<HTMLButtonElement>(root, '[data-g-open]');
+    const lb = q<HTMLDialogElement>(root, '[data-g-lb]');
+    const lbImg = q<HTMLImageElement>(root, '[data-g-lb-img]');
+    const lbCap = q<HTMLElement>(root, '[data-g-lb-cap]');
+    const lbCount = q<HTMLElement>(root, '[data-g-lb-count]');
+    let i = 0;
+    let swiped = false;
+
+    const wrap = (n: number) => (n + slides.length) % slides.length;
+
+    const paint = (n: number) => {
+      i = wrap(n);
+      const s = slides[i];
+      if (img) { img.src = s.big; img.srcset = s.set; img.alt = s.alt; }
+      if (cap) { cap.textContent = s.cap; cap.hidden = s.cap === ''; }
+      if (count) count.textContent = `${s.n} ${sep} ${total}`;
+      thumbs.forEach((b, k) => b.setAttribute('aria-current', String(k === i)));
+      // تصویرهای همسایه را از قبل بگیر تا جابه‌جایی نپرد
+      [i - 1, i + 1].forEach((k) => { const p = new Image(); p.srcset = slides[wrap(k)].set; });
+    };
+
+    const open = (n: number) => {
+      const s = slides[wrap(n)];
+      if (lbImg) { lbImg.src = s.big; lbImg.alt = s.alt; }
+      if (lbCap) { lbCap.textContent = s.cap; lbCap.hidden = s.cap === ''; }
+      if (lbCount) lbCount.textContent = `${s.n} ${sep} ${total}`;
+      if (lb && !lb.open) {
+        lb.showModal();
+        document.documentElement.classList.add('lb-open');
+      }
+    };
+
+    const step = (dir: number) => paint(i + dir);
+
+    q<HTMLButtonElement>(root, '[data-g-prev]')?.addEventListener('click', () => step(-1));
+    q<HTMLButtonElement>(root, '[data-g-next]')?.addEventListener('click', () => step(1));
+    thumbs.forEach((b, k) => b.addEventListener('click', () => paint(k)));
+    openBtn?.addEventListener('click', () => { if (swiped) { swiped = false; return; } open(i); });
+
+    // کلیدهای جهت‌دار: در RTL جهت‌ها آینه می‌شوند
+    root.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      const forward = (e.key === 'ArrowRight') !== rtl;
+      step(forward ? 1 : -1);
+      e.preventDefault();
+    });
+
+    // کشیدن انگشت روی موبایل
+    if (stage) {
+      let x0 = 0, y0 = 0, tracking = false;
+      stage.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse') return;
+        tracking = true; x0 = e.clientX; y0 = e.clientY;
+      });
+      stage.addEventListener('pointerup', (e) => {
+        if (!tracking) return;
+        tracking = false;
+        const dx = e.clientX - x0, dy = e.clientY - y0;
+        if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy)) return;
+        swiped = true;
+        const forward = rtl ? dx > 0 : dx < 0;
+        step(forward ? 1 : -1);
+      });
+    }
+
+    if (lb) {
+      lb.addEventListener('close', () => {
+        document.documentElement.classList.remove('lb-open');
+        swiped = false;
+        openBtn?.focus({ preventScroll: true });
+      });
+      lb.addEventListener('click', (e) => { if (e.target === lb) lb.close(); });
+      q<HTMLButtonElement>(lb, '[data-g-lb-close]')?.addEventListener('click', () => lb.close());
+      let li = 0;
+      const lbPaint = (n: number) => {
+        li = wrap(n);
+        const s = slides[li];
+        if (lbImg) { lbImg.src = s.big; lbImg.alt = s.alt; }
+        if (lbCap) { lbCap.textContent = s.cap; lbCap.hidden = s.cap === ''; }
+        if (lbCount) lbCount.textContent = `${s.n} ${sep} ${total}`;
+      };
+      q<HTMLButtonElement>(lb, '[data-g-lb-prev]')?.addEventListener('click', () => lbPaint(li - 1));
+      q<HTMLButtonElement>(lb, '[data-g-lb-next]')?.addEventListener('click', () => lbPaint(li + 1));
+      lb.addEventListener('keydown', (e) => {
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+        const forward = (e.key === 'ArrowRight') !== rtl;
+        lbPaint(li + (forward ? 1 : -1));
+        e.preventDefault();
+      });
+    }
+  });
+</script>

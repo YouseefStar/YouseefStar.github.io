@@ -1,0 +1,10 @@
+---
+import { getProjects } from '../../../lib/content';
+import { slugOf } from '../../../lib/i18n';
+import Page from '../../../views/ProjectPage.astro';
+export async function getStaticPaths() {
+  return (await getProjects('en')).map((e) => ({ params: { slug: slugOf(e.id) } }));
+}
+const { slug } = Astro.params;
+---
+<Page lang="en" slug={String(slug)} />

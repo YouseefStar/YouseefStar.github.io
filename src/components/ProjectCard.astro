@@ -1,0 +1,23 @@
+---
+import Pic from './Pic.astro';
+import Icon from './Icon.astro';
+import { lp, slugOf, type Lang } from '../lib/i18n';
+const { entry, lang, index } = Astro.props as { entry: any; lang: Lang; index?: number };
+const d = entry.data;
+const href = lp(lang, `/projects/${slugOf(entry.id)}/`);
+const n = String((index ?? 0) + 1).padStart(2, '0');
+---
+<article class="tile pcard" data-cat={d.category.join(' ')}>
+  <Pic src={d.cover} alt={d.coverAlt} w={900} h={1125} widths={[480, 800, 1100]}
+    sizes="(min-width:1000px) 545px, (min-width:700px) 50vw, 100vw" />
+  <a class="pcard-hit" href={href} aria-label={d.title}></a>
+  <div class="pcard-top">
+    <span class="kind"><b>{n}</b><span class="slash">/</span>{d.kind}</span>
+    <span class="go" aria-hidden="true"><Icon name="arrow-up-right" size={18} /></span>
+  </div>
+  <div class="pcard-body">
+    <h3>{d.title}</h3>
+    <p class="pcard-tag">{d.tagline}</p>
+    <ul class="pills">{d.stack.slice(0, 3).map((s: string) => <li>{s}</li>)}</ul>
+  </div>
+</article>

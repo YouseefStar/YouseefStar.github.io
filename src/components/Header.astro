@@ -1,0 +1,44 @@
+---
+import Icon from './Icon.astro';
+import { ui } from '../data/ui';
+import { lp, other, site, type Lang } from '../lib/i18n';
+const { lang, alternates = {} } = Astro.props as { lang: Lang; alternates?: Partial<Record<Lang, string>> };
+const t = ui[lang]; const o = other(lang);
+const home = lp(lang, '/');
+const switchHref = alternates[o] ?? lp(o, '/');
+const items = [
+  { href: lp(lang, '/projects/'), icon: 'layers', label: t.nav.projects },
+  { href: home + '#services', icon: 'sparkles', label: t.nav.services },
+  { href: lp(lang, '/about/'), icon: 'star', label: t.nav.about },
+  { href: lp(lang, '/writings/'), icon: 'pen-line', label: t.nav.writings },
+  { href: home + '#contact', icon: 'mail', label: t.nav.contact },
+];
+---
+<header class="top">
+  <a class="brand" href={home} aria-label={site.name}>
+    <img class="logo-light" src="/logo-sm.png" alt={site.name} width="450" height="62" />
+    <img class="logo-dark" src="/logo-dark-sm.png" alt="" width="450" height="62" aria-hidden="true" />
+  </a>
+  <div class="top-actions">
+    <a class="icon-btn" href={switchHref} hreflang={o} lang={o} rel="alternate" aria-label={o === 'en' ? 'Switch to English' : 'تغییر به فارسی'}><Icon name="globe" size={17} /><span>{o === 'en' ? 'EN' : 'فا'}</span></a>
+    <button class="icon-btn" id="themeBtn" type="button" aria-label={t.theme}><Icon name="sun" class="i-sun" size={18} /><Icon name="moon" class="i-moon" size={18} /></button>
+    <button class="icon-btn" id="menuBtn" type="button" aria-label={t.menu} aria-expanded="false" aria-controls="navPanel"><Icon name="menu" class="i-open" size={18} /><Icon name="x" class="i-close" size={18} /></button>
+  </div>
+  <nav class="nav-panel" id="navPanel" aria-label={t.menu}>
+    {items.map((i) => <a href={i.href}><Icon name={i.icon} size={17} />{i.label}</a>)}
+  </nav>
+</header>
+<script>
+  const root = document.documentElement;
+  document.getElementById('themeBtn')?.addEventListener('click', () => {
+    const n = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    root.dataset.theme = n;
+    try { localStorage.setItem('theme', n); } catch (e) {}
+  });
+  const btn = document.getElementById('menuBtn'), panel = document.getElementById('navPanel');
+  const set = (o: boolean) => { panel?.classList.toggle('open', o); btn?.setAttribute('aria-expanded', String(o)); };
+  btn?.addEventListener('click', (e) => { e.stopPropagation(); set(!panel?.classList.contains('open')); });
+  panel?.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('a')) set(false); });
+  document.addEventListener('click', (e) => { if (!panel?.contains(e.target as Node)) set(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') set(false); });
+</script>

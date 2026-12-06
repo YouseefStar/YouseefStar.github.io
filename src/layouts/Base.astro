@@ -1,0 +1,97 @@
+---
+import '../styles/global.css';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { ui } from '../data/ui';
+import { site, dirOf, lp, type Lang } from '../lib/i18n';
+import { u, srcset, ogImg } from '../lib/img';
+
+export interface Props {
+  lang: Lang; title: string; description: string;
+  path: string;                                  // مسیر کامل همین صفحه، مثلا /en/projects/nava/
+  alternates?: Partial<Record<Lang, string>>;    // مسیر نسخه‌ی هر زبان (فقط اگر وجود دارد)
+  image?: string; type?: 'website' | 'article'; jsonLd?: object[];
+  published?: Date; modified?: Date; noindex?: boolean; fab?: boolean;
+  preloadImage?: string;                         // تصویر LCP همین صفحه (id محتوا یا مسیر)
+}
+const { lang, title, description, path, alternates, image, type = 'website', jsonLd = [], published, modified, noindex = false, fab = true, preloadImage } = Astro.props;
+const t = ui[lang];
+const abs = (p: string) => new URL(p, site.url).href;
+const canonical = abs(path);
+const alts = alternates ?? { [lang]: path };
+const ogImage = abs(image ? ogImg(image) : '/og.png');
+const ogImageType = ogImage.endsWith('.png') ? 'image/png' : ogImage.endsWith('.webp') ? 'image/webp' : 'image/jpeg';
+const ogImageAlt = `${site.name} — ${title}`;
+const htmlLang = lang === 'fa' ? 'fa-IR' : 'en';
+const heroPreload = preloadImage ? { href: u(preloadImage, 1000), set: srcset(preloadImage, [640, 1000, 1400]) } : null;
+---
+<!doctype html>
+<html lang={htmlLang} dir={dirOf(lang)}>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>{title}</title>
+  <meta name="description" content={description} />
+  <link rel="canonical" href={canonical} />
+  <meta name="robots" content={noindex ? 'noindex,nofollow' : 'index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1'} />
+  {alts.fa && alts.en && <>
+    <link rel="alternate" hreflang="fa" href={abs(alts.fa)} />
+    <link rel="alternate" hreflang="fa-IR" href={abs(alts.fa)} />
+    <link rel="alternate" hreflang="en" href={abs(alts.en)} />
+    <link rel="alternate" hreflang="en-US" href={abs(alts.en)} />
+    <link rel="alternate" hreflang="x-default" href={abs(alts.fa)} />
+  </>}
+  <meta name="author" content={`${site.person} (${site.name})`} />
+  <meta name="generator" content={Astro.generator} />
+  <meta name="theme-color" content="#f7f7f5" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0d0e10" media="(prefers-color-scheme: dark)" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="manifest" href="/site.webmanifest" />
+  <link rel="sitemap" type="application/xml" href="/sitemap-index.xml" />
+  <link rel="alternate" type="application/rss+xml" title={`${site.name} — ${lang === 'fa' ? 'نوشته‌ها' : 'Writings'}`} href={lp(lang, '/rss.xml')} />
+  <meta property="og:site_name" content={site.name} />
+  <meta property="og:type" content={type} />
+  <meta property="og:title" content={title} />
+  <meta property="og:description" content={description} />
+  <meta property="og:url" content={canonical} />
+  <meta property="og:image" content={ogImage} />
+  <meta property="og:image:secure_url" content={ogImage} />
+  <meta property="og:image:type" content={ogImageType} />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content={ogImageAlt} />
+  <meta property="og:locale" content={lang === 'fa' ? 'fa_IR' : 'en_US'} />
+  <meta property="og:locale:alternate" content={lang === 'fa' ? 'en_US' : 'fa_IR'} />
+  {published && <meta property="article:published_time" content={published.toISOString()} />}
+  {modified && <meta property="article:modified_time" content={modified.toISOString()} />}
+  {type === 'article' && <meta property="article:author" content={site.person} />}
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content={title} />
+  <meta name="twitter:description" content={description} />
+  <meta name="twitter:image" content={ogImage} />
+  <meta name="twitter:image:alt" content={ogImageAlt} />
+  <link rel="preload" as="font" type="font/woff2" href="/fonts/vazirmatn-arabic.woff2" crossorigin />
+  <link rel="preload" as="font" type="font/woff2" href="/fonts/dm-sans-latin.woff2" crossorigin />
+  {heroPreload && <link rel="preload" as="image" href={heroPreload.href} imagesrcset={heroPreload.set} imagesizes="(min-width:1040px) 976px, 100vw" fetchpriority="high" />}
+  <script is:inline>try{var t=localStorage.getItem('theme');if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t}catch(e){}</script>
+  {jsonLd.map((o) => <script type="application/ld+json" set:html={JSON.stringify(o)} />)}
+</head>
+<body>
+  <a class="skip" href="#main">{t.skip}</a>
+  <div class="site">
+    <Header lang={lang} alternates={alts} />
+    <main id="main"><slot /></main>
+    <Footer lang={lang} />
+  </div>
+  {fab && <a class="fab" id="fab" href={lp(lang, '/') + '#contact'}>{t.contactMe}</a>}
+  <script>
+    const fab = document.getElementById('fab'), ct = document.getElementById('contact');
+    if (fab) {
+      const upd = () => fab.classList.toggle('hide', scrollY < 500);
+      upd(); addEventListener('scroll', upd, { passive: true });
+      if (ct && 'IntersectionObserver' in window) new IntersectionObserver((e) => fab.classList.toggle('off', e[0].isIntersecting), { threshold: 0.15 }).observe(ct);
+    }
+  </script>
+</body>
+</html>

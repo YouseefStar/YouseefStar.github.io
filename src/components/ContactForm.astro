@@ -1,0 +1,53 @@
+---
+import Icon from './Icon.astro';
+import { ui } from '../data/ui';
+import { contact } from '../data/contact';
+import type { Lang } from '../lib/i18n';
+const { lang } = Astro.props as { lang: Lang };
+const c = ui[lang].contactForm;
+---
+<form class="c-form" data-mailform data-to={contact.email} data-subject={c.subject} data-opening={c.opening}
+  data-l-name={c.lName} data-l-email={c.lEmail} data-l-type={c.lType} data-l-budget={c.lBudget} data-l-message={c.lMessage}>
+  <h3><Icon name="mail" size={18} />{c.title}</h3>
+  <div class="c-f-row">
+    <label>{c.name}<input name="name" type="text" required autocomplete="name" maxlength="80" /></label>
+    <label>{c.email}<input name="email" type="email" required autocomplete="email" maxlength="120" dir="ltr" /></label>
+  </div>
+  <div class="c-f-row">
+    <label>{c.type}
+      <select name="type">
+        {c.types.map((o) => <option value={o}>{o}</option>)}
+      </select>
+    </label>
+    <label>{c.budget}<input name="budget" type="text" inputmode="numeric" maxlength="40" /></label>
+  </div>
+  <label>{c.message}<textarea name="message" rows="4" required maxlength="1200"></textarea></label>
+  <div class="c-f-actions">
+    <button class="btn btn-accent" type="submit">{c.send}</button>
+    <small>{c.note}</small>
+  </div>
+  <p class="c-f-status" data-status role="status" aria-live="polite"></p>
+</form>
+
+<script>
+  document.querySelectorAll<HTMLFormElement>('form[data-mailform]').forEach((form) => {
+    const status = form.querySelector<HTMLElement>('[data-status]');
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!form.reportValidity()) return;
+      const f = new FormData(form);
+      const v = (k: string) => String(f.get(k) ?? '').trim();
+      const lines = [
+        [form.dataset.lName, v('name')],
+        [form.dataset.lEmail, v('email')],
+        [form.dataset.lType, v('type')],
+        [form.dataset.lBudget, v('budget')],
+        [form.dataset.lMessage, v('message')],
+      ].filter(([, val]) => val !== '').map(([k, val]) => `${k}: ${val}`);
+      const subject = `${form.dataset.subject ?? ''} — ${v('name')}`;
+      const href = `mailto:${form.dataset.to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines.join('\n'))}`;
+      window.location.href = href;
+      if (status) status.textContent = `${form.dataset.opening ?? ''} ${form.dataset.to ?? ''}`;
+    });
+  });
+</script>

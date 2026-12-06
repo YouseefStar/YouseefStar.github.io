@@ -1,0 +1,60 @@
+---
+import { getEntry, render } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import Pic from '../components/Pic.astro';
+import Icon from '../components/Icon.astro';
+import WritingCard from '../components/WritingCard.astro';
+import { ui } from '../data/ui';
+import { contact } from '../data/contact';
+import { getWritings } from '../lib/content';
+import { crumbs, abs, webPageLd, inLang } from '../lib/seo';
+import { ogImg } from '../lib/img';
+import { lp, other, site, fmtDate, readMins, num, type Lang } from '../lib/i18n';
+
+const { lang, slug } = Astro.props as { lang: Lang; slug: string };
+const t = ui[lang];
+const entry = await getEntry('writings', `${lang}/${slug}`);
+if (!entry) throw new Error(`Missing writing ${lang}/${slug}`);
+const d = entry.data;
+const { Content } = await render(entry);
+const path = lp(lang, `/writings/${slug}/`);
+const twin = await getEntry('writings', `${other(lang)}/${slug}`);
+const alternates = { [lang]: path, ...(twin ? { [other(lang)]: lp(other(lang), `/writings/${slug}/`) } : {}) };
+const more = (await getWritings(lang)).filter((e) => e.id !== entry.id).slice(0, 2);
+const mins = readMins(entry.body, lang);
+const blogPath = lp(lang, '/writings/');
+const ld = [
+  crumbs([[t.home, lp(lang, '/')], [t.nav.writings, blogPath], [d.title, path]]),
+  webPageLd(lang, path, d.title, d.description, d.cover),
+  { '@context': 'https://schema.org', '@type': 'BlogPosting', '@id': abs(path) + '#article', headline: d.title, name: d.title, description: d.description,
+    image: [abs(ogImg(d.cover))], datePublished: d.date.toISOString(), dateModified: (d.updated ?? d.date).toISOString(), inLanguage: inLang(lang),
+    mainEntityOfPage: { '@id': abs(path) + '#webpage' }, articleSection: d.tag, keywords: [d.tag, site.person, site.name].join(', '),
+    wordCount: (entry.body || '').split(/\s+/).filter(Boolean).length, timeRequired: `PT${mins}M`,
+    author: { '@type': 'Person', '@id': site.url + '/#person', name: site.person, url: site.url + '/' },
+    publisher: { '@type': 'Person', '@id': site.url + '/#person', name: site.person, logo: { '@type': 'ImageObject', url: abs('/logo.png') } },
+    isPartOf: { '@type': 'Blog', '@id': abs(blogPath) + '#blog', name: lang === 'fa' ? `نوشته‌های ${site.name}` : `${site.name} Writings`, url: abs(blogPath) } },
+];
+---
+<Base lang={lang} title={`${d.title} | ${site.name}`} description={d.description} path={path} alternates={alternates} image={d.cover} preloadImage={d.cover} type="article"
+  published={d.date} modified={d.updated ?? d.date} jsonLd={ld} fab={false}>
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a href={lp(lang, '/')}>{t.home}</a><span class="sep">/</span><a href={lp(lang, '/writings/')}>{t.nav.writings}</a><span class="sep">/</span><span>{d.tag}</span>
+  </nav>
+  <article>
+    <header class="article-head">
+      <span class="tag">{d.tag}</span>
+      <h1>{d.title}</h1>
+      <p class="meta">
+        <span><Icon name="calendar" size={14} /> <time datetime={d.date.toISOString().slice(0, 10)}>{fmtDate(lang, d.date)}</time></span>
+        <span><Icon name="clock" size={14} /> {num(lang, mins)} {t.minRead}</span>
+      </p>
+    </header>
+    <div class="article-cover"><Pic src={d.cover} alt={d.coverAlt} w={1200} h={675} widths={[640, 1000, 1400]} sizes="(min-width:1040px) 976px, 100vw" priority /></div>
+    <div class="article prose"><Content /></div>
+  </article>
+  {more.length > 0 && (<>
+    <div class="sec-head"><div><h2>{t.otherWritings}</h2></div><a class="sec-link" href={lp(lang, '/writings/')}>{t.allWritings}</a></div>
+    <div class="g2">{more.map((e) => <WritingCard entry={e} lang={lang} />)}</div>
+  </>)}
+  <section class="tile cta"><div><h2>{t.ctaTitle}</h2><p>{t.ctaText}</p></div><a class="btn btn-accent" href={`mailto:${contact.email}`}><Icon name="mail" size={17} />{t.sendEmail}</a></section>
+</Base>

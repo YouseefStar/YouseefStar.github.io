@@ -1,0 +1,57 @@
+# ===== cPanel / Apache — YouseefStar (static Astro site) =====
+Options -Indexes -MultiViews
+AddDefaultCharset UTF-8
+DirectorySlash On
+DirectoryIndex index.html
+AddType image/webp .webp
+AddType application/manifest+json .webmanifest
+AddType font/woff2 .woff2
+ErrorDocument 404 /404.html
+
+<IfModule mod_rewrite.c>
+RewriteEngine On
+# 1) دامنه‌ی قدیمی → دامنه‌ی رسمی (جلوگیری از محتوای تکراری)
+RewriteCond %{HTTP_HOST} (^|\.)youseefstar\.com$ [NC]
+RewriteRule ^ https://youseefstar.ir%{REQUEST_URI} [L,R=301]
+# 2) www → بدون www  (اگر نسخه‌ی www را ترجیح می‌دهی، این بخش و canonical را عوض کن)
+RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
+RewriteRule ^ https://%1%{REQUEST_URI} [L,R=301]
+# 3) همیشه HTTPS
+RewriteCond %{HTTPS} !=on
+RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+# 4) /index.html → همان مسیر پوشه (بدون آدرس تکراری)
+RewriteCond %{THE_REQUEST} \s/+(.*/)?index\.html[\s?] [NC]
+RewriteRule ^ /%1 [L,R=301]
+</IfModule>
+
+<IfModule mod_deflate.c>
+AddOutputFilterByType DEFLATE text/html text/css text/plain text/xml application/xml application/rss+xml application/javascript application/json application/manifest+json image/svg+xml font/woff2
+</IfModule>
+
+<IfModule mod_expires.c>
+ExpiresActive On
+ExpiresDefault "access plus 1 month"
+ExpiresByType text/html "access plus 0 seconds"
+ExpiresByType application/xml "access plus 1 hour"
+ExpiresByType application/rss+xml "access plus 1 hour"
+ExpiresByType text/css "access plus 1 year"
+ExpiresByType application/javascript "access plus 1 year"
+ExpiresByType image/webp "access plus 1 year"
+ExpiresByType image/jpeg "access plus 1 year"
+ExpiresByType image/png "access plus 1 month"
+ExpiresByType image/svg+xml "access plus 1 month"
+ExpiresByType font/woff2 "access plus 1 year"
+ExpiresByType application/pdf "access plus 1 day"
+</IfModule>
+
+<IfModule mod_headers.c>
+# فایل‌های /_astro/ و تصاویر/فونت‌ها هش یا نسخه دارند و هرگز تغییر نمی‌کنند
+<If "%{REQUEST_URI} =~ m#^/(_astro|img|fonts)/#">
+Header set Cache-Control "public, max-age=31536000, immutable"
+</If>
+Header always set X-Content-Type-Options "nosniff"
+Header always set Referrer-Policy "strict-origin-when-cross-origin"
+Header always set X-Frame-Options "SAMEORIGIN"
+Header always set Permissions-Policy "geolocation=(), microphone=(), camera=()"
+</IfModule>

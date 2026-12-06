@@ -1,0 +1,29 @@
+---
+import ProjectCard from './ProjectCard.astro';
+import { ui } from '../data/ui';
+import type { Lang } from '../lib/i18n';
+const { projects, lang } = Astro.props as { projects: any[]; lang: Lang };
+const t = ui[lang];
+const cats = ['all', 'ai', 'web', 'edu'] as const;
+---
+<div class="showcase">
+  <div class="filters" role="group" aria-label="Filter">
+    {cats.map((c) => <button type="button" data-f={c} aria-pressed={c === 'all' ? 'true' : 'false'}>{t.filters[c]}</button>)}
+  </div>
+  <div class="g2 pgrid">
+    {projects.map((e, i) => <ProjectCard entry={e} lang={lang} index={i} />)}
+  </div>
+</div>
+<script>
+  document.querySelectorAll<HTMLElement>('.showcase').forEach((box) => {
+    const btns = [...box.querySelectorAll<HTMLButtonElement>('.filters button')];
+    const cards = [...box.querySelectorAll<HTMLElement>('.pgrid .pcard')];
+    btns.forEach((b) => b.addEventListener('click', () => {
+      const f = b.dataset.f || 'all';
+      btns.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      cards.forEach((c) => {
+        c.hidden = f !== 'all' && !(c.dataset.cat || '').split(' ').includes(f);
+      });
+    }));
+  });
+</script>

@@ -1,0 +1,13 @@
+---
+import Base from '../layouts/Base.astro';
+import { pageMeta } from '../data/pages';
+
+const meta = pageMeta.notFound;
+---
+<Base lang="fa" title={meta.fa.title} description={meta.fa.description} path="/404/" noindex fab={false}>
+  <div class="notfound" dir="rtl">
+    <h1>۴۰۴</h1><p>صفحه‌ای که دنبالش بودی پیدا نشد.</p>
+    <a class="btn" href="/">بازگشت به خانه</a>
+    <p style="margin-top:28px;font-size:13px" dir="ltr">Page not found · <a href="/en/" style="color:var(--accent)">English home</a></p>
+  </div>
+</Base>

@@ -1,0 +1,127 @@
+---
+import Base from '../layouts/Base.astro';
+import Pic from '../components/Pic.astro';
+import Icon from '../components/Icon.astro';
+import SectionHead from '../components/SectionHead.astro';
+import ProjectShowcase from '../components/ProjectShowcase.astro';
+import WritingCard from '../components/WritingCard.astro';
+import Testimonials from '../components/Testimonials.astro';
+import Contact from '../components/Contact.astro';
+import { ui } from '../data/ui';
+import { seo, hero, about, skills, interests, books, now } from '../data/profile';
+import { services } from '../data/services';
+import { getProjects, getWritings } from '../lib/content';
+import { personLd, websiteLd, profilePageLd } from '../lib/seo';
+import { lp, type Lang } from '../lib/i18n';
+import { u } from '../lib/img';
+
+const { lang } = Astro.props as { lang: Lang };
+const t = ui[lang]; const s = t.sections;
+const projects = await getProjects(lang);
+const writings = (await getWritings(lang)).slice(0, 3);
+const resume = `/resume-${lang}.pdf`;
+const alternates = { fa: '/', en: '/en/' };
+const ld = [
+  personLd(lang, seo[lang].description),
+  websiteLd(lang, seo[lang].description),
+  profilePageLd(lang, lp(lang, '/'), seo[lang].title, seo[lang].description),
+];
+---
+<Base lang={lang} title={seo[lang].title} description={seo[lang].description} path={lp(lang, '/')} alternates={alternates}
+  image="1462331940025-496dfbfc7564" preloadImage="1462331940025-496dfbfc7564" jsonLd={ld}>
+
+  <section class="hero" id="home" aria-labelledby="h1">
+    <div class="hero-card">
+      <Pic src="1462331940025-496dfbfc7564" alt="" w={1400} h={900} widths={[640, 1000, 1400]} sizes="(min-width:1040px) 976px, 100vw" priority />
+      <div class="hero-in">
+        <span class="badge st-online"><i></i>{hero.available[lang]}</span>
+        <h1 class="hello" id="h1">{hero.hello[lang]} <span class="name">{hero.name}</span>{hero.suffix[lang]}</h1>
+        <p class="role">{hero.role[lang][0]}<em>{hero.role[lang][1]}</em></p>
+        <p class="lead">{hero.lead[lang]}</p>
+        <div class="btns">
+          <a class="btn" href={lp(lang, '/projects/')}><Icon name="layers" size={17} />{t.viewProjects}</a>
+          <a class="btn btn-ghost" href={resume} download><Icon name="download" size={17} />{t.resume}</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="projects" aria-labelledby="projT">
+    <SectionHead title={s.work} sub={s.workSub} id="projT" no={t.no.work} href={lp(lang, '/projects/')} linkText={t.allProjects} />
+    <ProjectShowcase projects={projects} lang={lang} />
+  </section>
+
+  <Testimonials lang={lang} />
+
+  <section aria-labelledby="aboutT">
+    <SectionHead title={s.about} no={t.no.about} id="about" titleId="aboutT" href={lp(lang, '/about/')} linkText={t.moreAbout} />
+    <div class="tile about">
+      <div>{about.paras[lang].slice(0, 2).map((p) => <p>{p}</p>)}</div>
+      <ul class="facts">{about.facts[lang].map((f) => <li class="fact"><Icon name={f.icon} size={20} /><small>{f.label}</small><b>{f.value}</b></li>)}</ul>
+    </div>
+  </section>
+
+  <section id="services" aria-labelledby="svcT">
+    <SectionHead title={s.services} sub={s.servicesSub} id="svcT" no={t.no.services} />
+    <div class="svc-grid">{services[lang].map((v) => (
+      <article class="tile svc">
+        <img src={v.image} alt="" width="1248" height="832" loading="lazy" decoding="async" />
+        <div class="svc-in">
+          <span class="ico"><Icon name={v.icon} size={19} /></span>
+          <h3>{v.title}</h3>
+          <p>{v.text}</p>
+          <ul class="svc-points">{v.points.map((p) => <li><Icon name="check" size={13} />{p}</li>)}</ul>
+        </div>
+      </article>
+    ))}</div>
+  </section>
+
+  <section id="skills" aria-labelledby="skT">
+    <SectionHead title={s.skills} id="skT" no={t.no.skills} />
+    <div class="tile skills-card">
+      <ul class="pills skill-pills">{skills[lang].map((i) => <li>{i}</li>)}</ul>
+    </div>
+  </section>
+
+  <section id="interests" aria-labelledby="intT">
+    <SectionHead title={s.interests} sub={s.interestsSub} id="intT" no={t.no.interests} />
+    <div class="ints">{interests[lang].map((i) => (
+      <article class="tile interest">
+        <Pic src={i.img} alt="" w={600} h={450} widths={[360, 600]} sizes="(min-width:1000px) 25vw, (min-width:700px) 50vw, 50vw" />
+        <span class="ico"><Icon name={i.icon} size={19} /></span>
+        <h3>{i.title}</h3><p>{i.text}</p>
+      </article>
+    ))}</div>
+  </section>
+
+  <section id="reading" aria-labelledby="rdT">
+    <SectionHead title={s.reading} sub={s.readingSub} id="rdT" no={t.no.reading} />
+    <div class="shelf">{books[lang].map((b) => (
+      <article class="tile book">
+        <div class="head"><span>{b.title}</span><small>{b.tag}</small></div>
+        <div class:list={['cover', b.cover ? 'real' : 'photo']} style={`background:${b.bg}`}>
+          <b>{b.label}</b><span set:html={b.sub} />
+          {b.cover ? <img data-nofb="1" src={b.cover} alt={`${b.title}`} width="112" height="168" loading="lazy" decoding="async" />
+                   : <img src={u(b.img, 400)} alt="" width="112" height="168" loading="lazy" decoding="async" />}
+        </div>
+        <p>{b.text}</p><div class="state">{b.state}</div>
+      </article>
+    ))}</div>
+  </section>
+
+  {writings.length > 0 && (
+    <section id="writings" aria-labelledby="wrT">
+      <SectionHead title={s.writing} sub={s.writingSub} id="wrT" no={t.no.writings} href={lp(lang, '/writings/')} linkText={t.allWritings} />
+      <div class="g3">{writings.map((e) => <WritingCard entry={e} lang={lang} />)}</div>
+    </section>
+  )}
+
+  <section class="tile now" style="margin-top:14px" aria-label={s.now}>
+    <Pic src="1534796636912-3b95b3ab5986" alt="" w={1000} h={500} widths={[640, 1000]} sizes="100vw" />
+    <div class="lbl"><span>{s.now}</span><span>{new Date().getFullYear()}</span></div>
+    <h3>{now[lang].title}</h3><p>{now[lang].text}</p>
+    <ul class="pills">{now[lang].pills.map((p) => <li>{p}</li>)}</ul>
+  </section>
+
+  <div style="margin-top:14px"><Contact lang={lang} /></div>
+</Base>

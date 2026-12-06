@@ -1,0 +1,15 @@
+---
+import { u } from '../lib/img';
+// اسکرین‌شات با دو نسخه: روی موبایل نسخه‌ی عمودی، روی دسکتاپ نسخه‌ی افقی
+interface Props { desktop: string; mobile?: string; alt: string; caption?: string; title?: string }
+const { desktop, mobile, alt, caption, title } = Astro.props;
+---
+<figure class:list={['shot', { 'has-mobile': !!mobile }]}>
+  <div class="shot-frame">
+    <picture>
+      {mobile && <source media="(max-width: 640px)" srcset={u(mobile, 750)} />}
+      <img src={u(desktop, 1400)} alt={alt} loading="lazy" decoding="async" />
+    </picture>
+  </div>
+  {(title || caption) && <figcaption>{title && <b>{title}</b>}{title && caption && ' — '}{caption}</figcaption>}
+</figure>

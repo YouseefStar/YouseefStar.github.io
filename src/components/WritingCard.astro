@@ -1,0 +1,17 @@
+---
+import Pic from './Pic.astro';
+import Icon from './Icon.astro';
+import { ui } from '../data/ui';
+import { lp, slugOf, fmtDate, readMins, num, type Lang } from '../lib/i18n';
+const { entry, lang } = Astro.props as { entry: any; lang: Lang };
+const d = entry.data; const t = ui[lang];
+---
+<article class="tile wcard">
+  <div class="media"><Pic src={d.cover} alt={d.coverAlt} w={800} h={500} widths={[480, 800, 1200]} sizes="(min-width:700px) 33vw, 100vw" /></div>
+  <div class="body">
+    <p class="meta"><span class="tag">{d.tag}</span><span><Icon name="clock" size={13} /> {num(lang, readMins(entry.body, lang))} {t.minRead}</span></p>
+    <h3><a href={lp(lang, `/writings/${slugOf(entry.id)}/`)}>{d.title}</a></h3>
+    <p class="desc">{d.description}</p>
+    <time class="date" datetime={d.date.toISOString().slice(0, 10)}>{fmtDate(lang, d.date)}</time>
+  </div>
+</article>

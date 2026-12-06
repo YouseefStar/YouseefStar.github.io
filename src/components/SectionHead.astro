@@ -1,0 +1,12 @@
+---
+const { id, titleId, title, sub, no, href, linkText } = Astro.props as { id?: string; titleId?: string; title: string; sub?: string; no?: string; href?: string; linkText?: string };
+---
+<div class="sec-head" id={id}>
+  <div><h2 id={titleId}>{title}</h2>{sub && <p>{sub}</p>}</div>
+  {(no || href) && (
+    <div class="sec-end">
+      {no && <span class="no">{no}</span>}
+      {href && <a class="sec-link" href={href}>{linkText}</a>}
+    </div>
+  )}
+</div>
