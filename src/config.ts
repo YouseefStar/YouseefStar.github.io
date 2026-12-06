@@ -4,7 +4,7 @@
  * اگر دامنه عوض شد: همین فایل + `public/robots.txt` + `public/.htaccess` (این دو فایل استاتیک‌اند).
  * اگر نام برند یا ایمیل عوض شد: فقط همین فایل.
  */
-export const SITE_URL = 'https://youseefstar.ir';
+export const SITE_URL = 'https://YouseefStar.github.io';
 export const SITE_NAME = 'YouseefStar';
 export const SITE_PERSON = 'Youseef';
 export const SITE_EMAIL = 'hello@youseefstar.com';
